@@ -64,19 +64,6 @@ setVeroeffentlichungsdatum(veroeffentlichungsdatum);
 }
 
 /**
- * Checks the image title and collects validation errors.
- *
- * @return validation errors, or an empty list when valid
- */
-public List<String> validiere() {
-List<String> fehler = new ArrayList<>();
-Optional<String> fehlerText = Validierung.pruefeText(titel);
-fehlerText.ifPresent(fehler::add);
-
-return fehler;
-}
-
-/**
  * Reads a creator name, using an empty string for missing entries.
  *
  * @param index zero-based index
@@ -252,33 +239,6 @@ return veroeffentlichungsdatum
 .orElse("");
 }
 
-/**
- * Validates and stores the publication year, clearing it when input is absent.
- *
- * @param erscheinungsjahr publication year
- * @return an error message, or an empty optional on success
- */
-public Optional<String> setErscheinungsjahr(Optional<String> erscheinungsjahr) {
-if (erscheinungsjahr == null ||
-erscheinungsjahr.map(String::trim).isEmpty()) {
-
-veroeffentlichungsdatum = Optional.empty();
-return Optional.empty();
-}
-
-erscheinungsjahr = erscheinungsjahr.map(String::trim);
-
-Optional<String> fehler = Validierung.pruefeJahr(erscheinungsjahr);
-
-if (fehler.isPresent()) {
-return fehler;
-}
-
-veroeffentlichungsdatum = Optional.of(
-LocalDate.of(Integer.parseInt(erscheinungsjahr.get()), 1, 1));
-
-return Optional.empty();
-}
 
 /**
  * Sets the publication date.
@@ -342,31 +302,6 @@ Anbieter = anbieter == null? Optional.empty(): anbieter.map(String::trim).filter
  */
 public String DatumFormatierung() {
 return abrufdatum.map(datum ->"[" + datum.format(DateTimeFormatter.ofPattern("d.M.yyyy")) + "].").orElse("");
-}
-
-/**
- * Validates and stores the retrieval date, clearing it when input is absent.
- *
- * @param abrufdatumText retrieval date in day.month.year format
- * @return an error message, or an empty optional on success
- */
-public Optional<String> setAbrufdatumText(Optional<String> abrufdatumText) {
-
-Optional<String> datum = abrufdatumText == null? Optional.empty(): abrufdatumText.map(String::trim).filter(wert -> !wert.isBlank());
-if (datum.isEmpty()) {
-abrufdatum = Optional.empty();
-return Optional.empty();
-}
-
-Optional<String> fehler = Validierung.pruefeDatum(datum);
-
-if (fehler.isPresent()) {
-return fehler;
-}
-
-abrufdatum = Optional.of(
-LocalDate.parse(datum.get(),DateTimeFormatter.ofPattern("d.M.uuuu")));
-return Optional.empty();
 }
 
 /**

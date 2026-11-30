@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Objects;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -81,26 +80,6 @@ public class Podcastfolgen extends Audiovisuell {
 	 */
 	public void setPodcastFolge(Optional<Integer> podcastFolge) {
 		this.podcastFolge = Objects.requireNonNull(podcastFolge, "podcastFolge");
-	}
-
-	/**
-	 * Appends a producer to the author list and normalizes the resulting names.
-	 *
-	 * @param produzent producer name
-	 */
-	public void addProduzent(String produzent) {
-		List<String> produzenten = new ArrayList<>(getAutor());
-		produzenten.add(produzent);
-		setAutor(produzenten);
-	}
-
-	/**
-	 * Removes the producer at the specified author-list index.
-	 *
-	 * @param index zero-based index
-	 */
-	public void removeProduzent(int index) {
-		getAutor().remove(index);
 	}
 
 	@Override

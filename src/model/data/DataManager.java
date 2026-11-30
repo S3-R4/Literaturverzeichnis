@@ -158,36 +158,6 @@ public class DataManager {
 	// Entry reads and ID lookup
 
 	/**
-	 * Reads the entire working copy as formatted JSON.
-	 *
-	 * @return the formatted bibliography
-	 * @throws IOException if the working copy cannot be read or has an invalid root
-	 */
-	public String read_data() throws IOException {
-		return prettyJson(files.read());
-	}
-
-	/**
-	 * Reads the entries of one source type as formatted JSON.
-	 *
-	 * @param datatype source category name
-	 * @return the formatted category array, or an empty array if the category is
-	 *         absent
-	 * @throws IOException if the working copy cannot be read or its structure is
-	 *                     invalid
-	 */
-	public String read_data(String datatype) throws IOException {
-		JsonNode entries = files.read().get(datatype);
-		if (entries == null) {
-			return prettyJson(mapper.createArrayNode());
-		}
-		if (entries instanceof ArrayNode) {
-			return prettyJson(entries);
-		}
-		throw new IOException("The cathegory " + datatype + " must have a list");
-	}
-
-	/**
 	 * Finds the first source with the given ID across all categories.
 	 *
 	 * @param id persistent source ID

@@ -243,19 +243,6 @@ final class BibliographyFiles {
 	}
 
 	/**
-	 * Copies the current working copy to an export destination.
-	 *
-	 * @param path destination file, which will be replaced if it exists
-	 * @throws IOException if the working copy cannot be prepared or copied to the destination
-	 */
-	void exportTo(Path path) throws IOException {
-		Objects.requireNonNull(path, "path");
-		ensureWorkingCopy();
-		createParentDirectories(path);
-		Files.copy(workingCopy, path, StandardCopyOption.REPLACE_EXISTING);
-	}
-
-	/**
 	 * Saves through a temporary sibling file, using an atomic move when supported.
 	 *
 	 * @throws IOException if the working copy cannot be prepared or copied, or the original cannot

@@ -16,6 +16,7 @@ import java.util.Objects;
 import model.data.DataManager;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import java.util.function.*;
 
 import controller.LiteraturRichtlinien;
 
@@ -27,6 +28,7 @@ import model.Sortierer;
 import model.Sortierer.Kriterium;
 import model.Sortierer.Richtung;
 import model.Sortierer.SortierPrioritaet;
+import controller.*;
 
 /**
  * Displays the source table with search, sorting, filtering, and a details
@@ -54,6 +56,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 	private JButton createReferenceButton;
 	private final LinkedHashMap<Integer, Literatur> sourcesByNumber = new LinkedHashMap<>();
 	private String currentTheme = "Hell";
+    private Controller controller = new Controller();
 
 	/**
 	 * Creates the GUI_Literaturverwaltung view and its controls.
@@ -122,9 +125,19 @@ public class GUI_Literaturverwaltung extends JFrame {
 		JMenuItem exitItem = new JMenuItem("Exit");
 		exitItem.addActionListener(e -> requestClose(true));
 
+        JMenu copyWholeItem = new JMenu("Literaturverzeichnis kopieren");
+        JMenuItem copyKurzbeleg = new JMenuItem("Kurzbeleg");
+        copyKurzbeleg.addActionListener(e -> copyLiteraturverzeichnis(Literatur::generiereKurzbeleg));
+        copyWholeItem.add(copyKurzbeleg);
+
+        JMenuItem copyLangbeleg = new JMenuItem("Langbeleg");
+        copyLangbeleg.addActionListener(e -> copyLiteraturverzeichnis(Literatur::generiereLangbeleg));
+        copyWholeItem.add(copyLangbeleg);
+
 		dateiMenu.add(export);
 		dateiMenu.add(speichernItem);
 		dateiMenu.add(exitItem);
+        dateiMenu.add(copyWholeItem);
 
 		menuBar.add(dateiMenu);
 
@@ -172,7 +185,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 		}
 	}
 
-	/** Offers to save, discard or cancel before leaving the bibliography. */
+	/** Offers to save, discard, or cancel before leaving the bibliography. */
 	private void requestClose(boolean returnToStart) {
 		Object[] options = { "Speichern", "Nicht speichern", "Abbrechen" };
 		int choice = JOptionPane.showOptionDialog(this,
@@ -199,6 +212,16 @@ public class GUI_Literaturverwaltung extends JFrame {
 		}
 		dispose();
 	}
+
+    private void copyLiteraturverzeichnis(Function<Literatur, String> belegtyp) {
+        ArrayList<String> belege = new ArrayList<String>();
+
+        for(Literatur source : sourcesByNumber.values()) {
+            belege.add(belegtyp.apply(source));
+        }
+
+        this.controller.copyToClipboard(belege);
+    }
 
 	/**
 	 * Builds the source list, search controls, and creation button.

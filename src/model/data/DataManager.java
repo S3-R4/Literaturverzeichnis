@@ -434,6 +434,24 @@ public class DataManager {
 	// Undo and redo
 
 	/**
+	 * Reports whether an earlier state can be restored.
+	 *
+	 * @return whether the undo history contains a snapshot
+	 */
+	public boolean canUndo() {
+		return history.peekUndo() != null;
+	}
+
+	/**
+	 * Reports whether an undone state can be restored.
+	 *
+	 * @return whether the redo history contains a snapshot
+	 */
+	public boolean canRedo() {
+		return history.peekRedo() != null;
+	}
+
+	/**
 	 * Restores the preceding entry state while preserving the current theme.
 	 *
 	 * @return whether a previous state was available and restored

@@ -403,6 +403,17 @@ public class DataManager {
 	}
 
 	/**
+	 * Checks whether the working copy differs from the saved bibliography.
+	 *
+	 * @return whether there are unsaved changes
+	 * @throws IOException if the bibliography files cannot be compared
+	 * @throws tools.jackson.core.JacksonException if a file's contents cannot be parsed as JSON
+	 */
+	public boolean hasUnsavedChanges() throws IOException {
+		return files.hasUnsavedChanges();
+	}
+
+	/**
 	 * Saves the working copy to the original bibliography through a temporary file.
 	 *
 	 * @throws IOException if the working copy cannot be read or the original cannot

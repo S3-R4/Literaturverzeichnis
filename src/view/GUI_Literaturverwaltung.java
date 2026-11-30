@@ -102,7 +102,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 
 		});
 		updateHistoryButtons();
-		changeTheme(savedTheme);
+		applyTheme(savedTheme);
 		setVisible(true);
 		SwingUtilities.invokeLater(() -> contentSplitPane.setDividerLocation(0.65));
 	}
@@ -124,7 +124,11 @@ public class GUI_Literaturverwaltung extends JFrame {
 		});
 
 		JMenuItem speichernItem = new JMenuItem("Speichern");
-		speichernItem.addActionListener(e -> saveBibliography());
+		speichernItem.addActionListener(e -> {
+			if (detailsPanel.confirmCloseIfEditing()) {
+				saveBibliography();
+			}
+		});
 
 		JMenuItem exitItem = new JMenuItem("Exit");
 		exitItem.addActionListener(e -> requestClose(true));
@@ -218,9 +222,6 @@ public class GUI_Literaturverwaltung extends JFrame {
 
 	/** Saves the bibliography and reports failures without closing the window. */
 	private boolean saveBibliography() {
-		if (!detailsPanel.confirmCloseIfEditing()) {
-			return false;
-		}
 		try {
 			manager.save();
 			return true;
@@ -232,24 +233,23 @@ public class GUI_Literaturverwaltung extends JFrame {
 		}
 	}
 
-	/** Offers to save, discard, or cancel before leaving the bibliography. */
+	/**
+	 * Resolves the active edit and asks about saving only when the working copy differs.
+	 *
+	 * @param returnToStart whether to open the start window after closing
+	 */
 	private void requestClose(boolean returnToStart) {
-		Object[] options = { "Speichern", "Nicht speichern", "Abbrechen" };
-		int choice = JOptionPane.showOptionDialog(this,
-				"Möchten Sie Ihre Änderungen vor dem Schließen speichern?",
-				"Änderungen speichern", JOptionPane.YES_NO_CANCEL_OPTION,
-				JOptionPane.QUESTION_MESSAGE, null, options, options[2]);
-		if (choice != 0 && choice != 1) {
-			return;
-		}
-		if (choice == 0 && !saveBibliography()) {
+		if (!detailsPanel.confirmCloseIfEditing()) {
 			return;
 		}
 		try {
+			if (manager.hasUnsavedChanges() && !confirmCloseWithUnsavedChanges()) {
+				return;
+			}
 			manager.deleteWorkingFile();
-		} catch (Exception error) {
+		} catch (IOException | JacksonException error) {
 			JOptionPane.showMessageDialog(this,
-					"Die Arbeitsdatei konnte nicht gelöscht werden:\n" + error.getMessage(),
+					"Das Literaturverzeichnis konnte nicht geschlossen werden:\n" + error.getMessage(),
 					"Fehler beim Schließen", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
@@ -258,6 +258,20 @@ public class GUI_Literaturverwaltung extends JFrame {
 			new GUI_Startfenster();
 		}
 		dispose();
+	}
+
+	/**
+	 * Lets the user save, discard, or continue working on unsaved changes.
+	 *
+	 * @return whether closing can proceed
+	 */
+	private boolean confirmCloseWithUnsavedChanges() {
+		Object[] options = { "Speichern", "Nicht speichern", "Abbrechen" };
+		int choice = JOptionPane.showOptionDialog(this,
+				"Möchten Sie Ihre Änderungen vor dem Schließen speichern?",
+				"Änderungen speichern", JOptionPane.YES_NO_CANCEL_OPTION,
+				JOptionPane.QUESTION_MESSAGE, null, options, options[2]);
+		return choice == 1 || (choice == 0 && saveBibliography());
 	}
 
     private void copyLiteraturverzeichnis(Function<Literatur, String> belegtyp) {
@@ -795,17 +809,32 @@ public class GUI_Literaturverwaltung extends JFrame {
 	}
 
 	/**
-	 * Applies the selected theme to the existing interface.
+	 * Stores and applies a newly selected theme.
 	 *
 	 * @param theme selected theme ("Hell" or "Dunkel")
 	 */
 	private void changeTheme(String theme) {
-		currentTheme = theme;
+		if (Objects.equals(currentTheme, theme)) {
+			return;
+		}
 		try {
-		manager.updateTheme(theme);
-	} catch (IOException e) {
-		JOptionPane.showMessageDialog(this,"Das Theme konnte nicht gespeichert werden:\n" + e.getMessage(),"Fehler", JOptionPane.ERROR_MESSAGE);
+			manager.updateTheme(theme);
+		} catch (IOException | JacksonException error) {
+			JOptionPane.showMessageDialog(this,
+					"Das Theme konnte nicht gespeichert werden:\n" + error.getMessage(),
+					"Fehler", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		applyTheme(theme);
 	}
+
+	/**
+	 * Applies a theme to the interface without writing to the working copy.
+	 *
+	 * @param theme theme to display ("Hell" or "Dunkel")
+	 */
+	private void applyTheme(String theme) {
+		currentTheme = theme;
 		boolean dark = "Dunkel".equals(theme);
 		Color background = dark ? new Color(0x2B2B2B) : Color.WHITE;
 		Color foreground = dark ? new Color(0xF0F0F0) : Color.BLACK;

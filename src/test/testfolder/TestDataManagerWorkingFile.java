@@ -16,6 +16,44 @@ class TestDataManagerWorkingFile {
     @TempDir Path directory;
 
     @Test
+    void savingKeepsHistoryAndUndoRedoCompareWithTheSavedContents() throws IOException {
+        DataManager manager = new DataManager();
+        manager.createJson(directory.resolve("changes.json"));
+        assertFalse(manager.hasUnsavedChanges());
+
+        manager.add_data(new BildQuelle());
+        assertTrue(manager.hasUnsavedChanges());
+        manager.save();
+        assertFalse(manager.hasUnsavedChanges());
+
+        assertTrue(manager.undo());
+        assertTrue(manager.hasUnsavedChanges());
+        assertTrue(manager.redo());
+        assertFalse(manager.hasUnsavedChanges());
+
+        manager.updateTheme("Dunkel");
+        assertTrue(manager.hasUnsavedChanges());
+        manager.save();
+        assertFalse(manager.hasUnsavedChanges());
+    }
+
+    @Test
+    void recoveredCopyIsComparedWithTheOriginalIgnoringJsonFormatting() throws IOException {
+        Path original = directory.resolve("recovery-status.json");
+        Path working = DataManager.workingPathFor(original);
+        Files.writeString(original, "{\"BildQuelle\":[]}");
+        Files.writeString(working, "{ \"BildQuelle\" : [ ] }");
+        DataManager manager = new DataManager();
+        manager.recoverJson(original);
+        assertFalse(manager.hasUnsavedChanges());
+
+        manager.add_data(new BildQuelle());
+        DataManager recovered = new DataManager();
+        recovered.recoverJson(original);
+        assertTrue(recovered.hasUnsavedChanges());
+    }
+
+    @Test
     void reopensInterruptedSessionOnlyAfterRecoveryDecision() throws IOException {
         Path original = directory.resolve("interrupted.json");
         DataManager first = new DataManager();

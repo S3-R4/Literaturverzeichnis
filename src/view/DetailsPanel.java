@@ -209,9 +209,9 @@ final class DetailsPanel extends JPanel {
 			attributes.put("URL", website.getUrl());
 			attributes.put("Textart", website.getTextart());
 		} else if (source instanceof BildQuelle image) {
-			attributes.put("Medienart", image.getMedienart());
-			attributes.put("Herausgeber", image.getHerausgeber());
-			attributes.put("Anbieter", image.getAnbieter().orElse(""));
+    		attributes.put("Medienart", image.getMedienartRaw());
+   			attributes.put("Herausgeber", image.getHerausgeberRaw());
+    		attributes.put("URL", image.getAnbieter().orElse(""));
 		} else if (source instanceof Zeitungsartikel article) {
 			attributes.put("Zeitung", article.getZeitung());
 			attributes.put("Seitenzahl", article.getSeitenzahl());
@@ -303,11 +303,12 @@ final class DetailsPanel extends JPanel {
 				BorderFactory.createEmptyBorder(0, 0, 7, 0)));
 		JLabel nameLabel = new JLabel(name);
 		nameLabel.setFont(getFont().deriveFont(11f));
-		nameLabel.setForeground(Color.DARK_GRAY);
+		nameLabel.setForeground(sourceTitle.getForeground());
 		String text = value == null || value.isBlank() ? "—" : value;
 		String escapedText = text.replace("&", "&amp;")
 				.replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
 		JLabel valueLabel = new JLabel("<html>" + escapedText + "</html>");
+		valueLabel.setForeground(sourceTitle.getForeground());
 		valueLabel.setFont(getFont());
 		valueLabel.setToolTipText(text);
 		fieldPanel.add(nameLabel, BorderLayout.NORTH);
@@ -514,7 +515,7 @@ final class DetailsPanel extends JPanel {
 				image.setUrheber4(authors.size() > 3 ? authors.get(3) : "");
 				image.setMedienart(readText("Medienart"));
 				image.setHerausgeber(readText("Herausgeber"));
-				image.setAnbieter(readText("Anbieter"));
+				image.setAnbieter(readText("URL"));
 			} else {
 				source.setAutor(authors);
 			}

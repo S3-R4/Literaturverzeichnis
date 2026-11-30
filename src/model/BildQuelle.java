@@ -221,6 +221,15 @@ return Medienart.map(wert -> "[" + wert + "]. ").orElse("");
 }
 
 /**
+ * Returns the media type in a raw version.
+ *
+ * @return the media type
+ */
+public String getMedienartRaw() {
+    return Medienart.orElse("");
+}
+
+/**
  * Sets the media type.
  *
  * @param medienart media type
@@ -289,6 +298,14 @@ this.veroeffentlichungsdatum = veroeffentlichungsdatum == null? Optional.empty()
  */
 public String getHerausgeber() {
 return Herausgeber.map(wert -> wert + ". ").orElse("");
+}
+/**
+ * Returns a raw version of the information.
+ *
+ * @return the editor information
+ */
+public String getHerausgeberRaw() {
+    return Herausgeber.orElse("");
 }
 
 /**

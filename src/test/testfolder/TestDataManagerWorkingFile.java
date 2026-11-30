@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import model.BildQuelle;
@@ -134,5 +135,78 @@ class TestDataManagerWorkingFile {
         manager.save();
         assertEquals("{}", Files.readString(first));
         assertNotEquals("{}", Files.readString(second));
+    }
+
+    @Test
+    void undoesAndRedoesEntryChangesWhileKeepingThemeAndId() throws IOException {
+        DataManager manager = new DataManager();
+        Path original = directory.resolve("history.json");
+        manager.createJson(original);
+        BildQuelle source = new BildQuelle();
+        source.setTitel(Optional.of("Original title"));
+        String id = manager.add_data(source);
+        BildQuelle replacement = new BildQuelle();
+        replacement.setTitel(Optional.of("New title"));
+        assertTrue(manager.edit_entry(id, replacement));
+        assertTrue(manager.delete_data_by_id(id));
+        manager.updateTheme("Dunkel");
+
+        assertTrue(manager.undo());
+        var restored = manager.readAllSources().getFirst();
+        assertEquals(id, manager.getId(restored));
+        assertEquals(Optional.of("New title"), restored.getTitel());
+        assertTrue(manager.undo());
+        assertEquals(Optional.of("Original title"), manager.readAllSources().getFirst().getTitel());
+        assertTrue(manager.undo());
+        assertTrue(manager.readAllSources().isEmpty());
+        assertFalse(manager.undo());
+
+        assertTrue(manager.redo());
+        assertEquals(Optional.of("Original title"), manager.readAllSources().getFirst().getTitel());
+        assertTrue(manager.redo());
+        assertEquals(Optional.of("New title"), manager.readAllSources().getFirst().getTitel());
+        assertTrue(manager.redo());
+        assertTrue(manager.readAllSources().isEmpty());
+        assertFalse(manager.redo());
+        assertEquals("Dunkel", manager.readTheme());
+        assertEquals("{}", Files.readString(original));
+    }
+
+    @Test
+    void keepsRedoForUnchangedEditsButClearsItForANewEdit() throws IOException {
+        DataManager manager = new DataManager();
+        manager.createJson(directory.resolve("redo.json"));
+        String id = manager.add_data(new BildQuelle());
+        BildQuelle edited = new BildQuelle();
+        edited.setTitel(Optional.of("Edit"));
+        assertTrue(manager.edit_entry(id, edited));
+        assertTrue(manager.undo());
+
+        BildQuelle unchanged = new BildQuelle();
+        assertTrue(manager.edit_entry(id, unchanged));
+        assertEquals(id, manager.getId(unchanged));
+        assertFalse(manager.edit_entry("missing", edited));
+        assertFalse(manager.delete_data_by_id("missing"));
+        assertTrue(manager.redo());
+        assertEquals(Optional.of("Edit"), manager.readAllSources().getFirst().getTitel());
+
+        assertTrue(manager.undo());
+        assertTrue(manager.delete_data_by_id(id));
+        assertFalse(manager.redo());
+    }
+
+    @Test
+    void switchingDocumentsClearsBothHistoryStacks() throws IOException {
+        DataManager manager = new DataManager();
+        manager.createJson(directory.resolve("first-history.json"));
+        manager.add_data(new BildQuelle());
+        manager.add_data(new BildQuelle());
+        assertTrue(manager.undo());
+
+        manager.createJson(directory.resolve("second-history.json"));
+
+        assertFalse(manager.undo());
+        assertFalse(manager.redo());
+        assertTrue(manager.readAllSources().isEmpty());
     }
 }

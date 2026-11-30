@@ -63,8 +63,7 @@ public class DataManager {
 		ObjectNode newEntry = sourceJson.toJson(entry, id);
 		root.withArrayProperty(entry.getClass().getSimpleName()).add(newEntry);
 
-		files.write(root);
-		history.recordChange(before);
+		writeEntryChange(root, before);
 		idsBySource.put(entry, id);
 		return id;
 	}
@@ -87,8 +86,9 @@ public class DataManager {
 			}
 			int index = findIndex(entries, idTarget);
 			if (index >= 0) {
+				ObjectNode before = root.deepCopy();
 				entries.remove(index);
-				files.write(root);
+				writeEntryChange(root, before);
 				idsBySource.entrySet().removeIf(entry -> id.equals(entry.getValue()));
 				return true;
 			}
@@ -122,20 +122,36 @@ public class DataManager {
 			}
 
 			ObjectNode replacement = sourceJson.toJson(updatedEntry, id);
-			ArrayNode targetEntries = root.withArrayProperty(updatedEntry.getClass().getSimpleName());
-			if (entries == targetEntries) {
-				entries.set(index, replacement);
-			} else {
-				entries.remove(index);
-				targetEntries.add(replacement);
+			String targetType = updatedEntry.getClass().getSimpleName();
+			if (root.get(targetType) != entries || !replacement.equals(entries.get(index))) {
+				ObjectNode before = root.deepCopy();
+				ArrayNode targetEntries = root.withArrayProperty(targetType);
+				if (entries == targetEntries) {
+					entries.set(index, replacement);
+				} else {
+					entries.remove(index);
+					targetEntries.add(replacement);
+				}
+				writeEntryChange(root, before);
 			}
 
-			files.write(root);
 			idsBySource.entrySet().removeIf(entry -> id.equals(entry.getValue()));
 			idsBySource.put(updatedEntry, id);
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Persists an entry change before adding its previous state to the history.
+	 *
+	 * @param updated bibliography after the change
+	 * @param before snapshot from before the change
+	 * @throws tools.jackson.core.JacksonException if the working copy cannot be written
+	 */
+	private void writeEntryChange(ObjectNode updated, ObjectNode before) {
+		files.write(updated);
+		history.recordChange(before);
 	}
 
 	// -------------------------------------------------------------------------------------
@@ -297,7 +313,7 @@ public class DataManager {
 	 */
 	public void importJson(Path path) throws IOException {
 		files.open(path);
-		idsBySource.clear();
+		resetDocumentState();
 	}
 
 	/**
@@ -338,7 +354,7 @@ public class DataManager {
 	 */
 	public void recoverJson(Path path) throws IOException {
 		files.recover(path);
-		idsBySource.clear();
+		resetDocumentState();
 	}
 
 	/**
@@ -350,7 +366,7 @@ public class DataManager {
 	 */
 	public void discardRecoveryAndImport(Path path) throws IOException {
 		files.discardAndOpen(path);
-		idsBySource.clear();
+		resetDocumentState();
 	}
 
 	/**
@@ -365,7 +381,7 @@ public class DataManager {
 		if (!files.create(path)) {
 			return false;
 		}
-		idsBySource.clear();
+		resetDocumentState();
 		return true;
 	}
 
@@ -403,53 +419,75 @@ public class DataManager {
 	 */
 	public void deleteWorkingFile() throws IOException {
 		files.deleteWorkingCopy();
+		resetDocumentState();
+	}
+
+	/**
+	 * Clears the IDs and history after opening or discarding a working copy.
+	 */
+	private void resetDocumentState() {
 		idsBySource.clear();
+		history.clear();
 	}
 
-	public boolean undo() {
+	// -------------------------------------------------------------------------------------
+	// Undo and redo
+
+	/**
+	 * Restores the preceding entry state while preserving the current theme.
+	 *
+	 * @return whether a previous state was available and restored
+	 * @throws IOException if the working copy cannot be read
+	 * @throws tools.jackson.core.JacksonException if the JSON cannot be read or written
+	 */
+	public boolean undo() throws IOException {
 		ObjectNode previous = history.peekUndo();
-		if (previous == null)
-			return false;
-		try {
-			ObjectNode current = files.read();
-			ObjectNode restored = previous.deepCopy();
-
-			JsonNode currentTheme = current.get("theme");
-			if (currentTheme == null) {
-				restored.remove("theme");
-			} else {
-				restored.set("theme", currentTheme);
-			}
-			files.write(restored);
-			history.completeUndo(current);
-			idsBySource.clear();
-			return true;
-		} catch (Exception e) {
+		if (previous == null) {
 			return false;
 		}
+
+		ObjectNode current = files.read();
+		restoreSnapshot(previous, current);
+		history.completeUndo(current);
+		idsBySource.clear();
+		return true;
 	}
 
-	public boolean redo() {
+	/**
+	 * Restores the next entry state while preserving the current theme.
+	 *
+	 * @return whether a next state was available and restored
+	 * @throws IOException if the working copy cannot be read
+	 * @throws tools.jackson.core.JacksonException if the JSON cannot be read or written
+	 */
+	public boolean redo() throws IOException {
 		ObjectNode next = history.peekRedo();
-		if (next == null)
-			return false;
-		try {
-			ObjectNode current = files.read();
-			ObjectNode toRestore = next.deepCopy();
-
-			JsonNode currentTheme = current.get("theme");
-			if (currentTheme == null) {
-				toRestore.remove("theme");
-			} else {
-				toRestore.set("theme", currentTheme);
-			}
-
-			files.write(toRestore);
-			history.completeRedo(current);
-			idsBySource.clear();
-			return true;
-		} catch (Exception e) {
+		if (next == null) {
 			return false;
 		}
+
+		ObjectNode current = files.read();
+		restoreSnapshot(next, current);
+		history.completeRedo(current);
+		idsBySource.clear();
+		return true;
+	}
+
+	/**
+	 * Writes a snapshot to the working copy with the current theme.
+	 *
+	 * @param snapshot stored state to restore
+	 * @param current current state of the working copy
+	 * @throws tools.jackson.core.JacksonException if the working copy cannot be written
+	 */
+	private void restoreSnapshot(ObjectNode snapshot, ObjectNode current) {
+		ObjectNode restored = snapshot.deepCopy();
+		JsonNode currentTheme = current.get("theme");
+		if (currentTheme == null) {
+			restored.remove("theme");
+		} else {
+			restored.set("theme", currentTheme);
+		}
+		files.write(restored);
 	}
 }

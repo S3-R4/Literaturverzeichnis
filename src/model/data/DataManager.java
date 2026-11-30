@@ -428,4 +428,28 @@ public class DataManager {
 			return false;
 		}
 	}
+
+	public boolean redo() {
+		ObjectNode next = history.peekRedo();
+		if (next == null)
+			return false;
+		try {
+			ObjectNode current = files.read();
+			ObjectNode toRestore = next.deepCopy();
+
+			JsonNode currentTheme = current.get("theme");
+			if (currentTheme == null) {
+				toRestore.remove("theme");
+			} else {
+				toRestore.set("theme", currentTheme);
+			}
+
+			files.write(toRestore);
+			history.completeRedo(current);
+			idsBySource.clear();
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+	}
 }

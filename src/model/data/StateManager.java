@@ -32,4 +32,13 @@ public class StateManager {
 		undoStack.pop();
 		redoStack.push(current);
 	}
+
+	ObjectNode peekRedo() {
+		return redoStack.peek();
+	}
+
+	void completeRedo(ObjectNode current) {
+		redoStack.pop();
+		undoStack.push(current);
+	}
 }

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import model.data.DataManager;
+import tools.jackson.core.JacksonException;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.util.function.*;
@@ -46,6 +47,8 @@ public class GUI_Literaturverwaltung extends JFrame {
 	private JButton searchButton;
 	private javax.swing.Timer searchTimer;
 	private final DataManager manager;
+	private final JButton undoButton = new JButton("Undo");
+	private final JButton redoButton = new JButton("Redo");
 	private DefaultTableModel tableModel;
 	private JTable sourceTable;
 	private JComboBox<String> sourceTypeComboBox;
@@ -98,13 +101,14 @@ public class GUI_Literaturverwaltung extends JFrame {
 			}
 
 		});
-		changeTheme(savedTheme);
+		updateHistoryButtons();
+		applyTheme(savedTheme);
 		setVisible(true);
 		SwingUtilities.invokeLater(() -> contentSplitPane.setDividerLocation(0.65));
 	}
 
 	/**
-	 * Builds the export and settings menus.
+	 * Builds the menu bar and its history buttons.
 	 *
 	 * @return the configured menu bar
 	 */
@@ -120,7 +124,11 @@ public class GUI_Literaturverwaltung extends JFrame {
 		});
 
 		JMenuItem speichernItem = new JMenuItem("Speichern");
-		speichernItem.addActionListener(e -> saveBibliography());
+		speichernItem.addActionListener(e -> {
+			if (detailsPanel.confirmCloseIfEditing()) {
+				saveBibliography();
+			}
+		});
 
 		JMenuItem exitItem = new JMenuItem("Exit");
 		exitItem.addActionListener(e -> requestClose(true));
@@ -163,17 +171,57 @@ public class GUI_Literaturverwaltung extends JFrame {
 			}
 		});
 		helMenue.add(help);
-
 		menuBar.add(helMenue);
+
+		undoButton.setToolTipText("Undo");
+		undoButton.addActionListener(e -> applyHistoryChange(true));
+		redoButton.setToolTipText("Redo");
+		redoButton.addActionListener(e -> applyHistoryChange(false));
+		menuBar.add(Box.createHorizontalGlue());
+		menuBar.add(undoButton);
+		menuBar.add(Box.createHorizontalStrut(4));
+		menuBar.add(redoButton);
 
 		return menuBar;
 	}
 
+	/**
+	 * Enables each history action when it is available and the source editor is closed.
+	 */
+	private void updateHistoryButtons() {
+		boolean canUseHistory = sourceTable.isEnabled();
+		undoButton.setEnabled(canUseHistory && manager.canUndo());
+		redoButton.setEnabled(canUseHistory && manager.canRedo());
+	}
+
+	/**
+	 * Applies a history action and reloads the sources and their IDs into the table.
+	 *
+	 * @param undo whether to undo, or redo otherwise
+	 */
+	private void applyHistoryChange(boolean undo) {
+		try {
+			boolean changed = undo ? manager.undo() : manager.redo();
+			if (changed) {
+				List<Literatur> sources = manager.readAllSources();
+				sourceTable.clearSelection();
+				sourcesByNumber.clear();
+				nextSourceNumber = 1;
+				addTableRows(sources.toArray(Literatur[]::new));
+				detailsPanel.showSource(null);
+			}
+		} catch (IOException | JacksonException error) {
+			String action = undo ? "Undo" : "Redo";
+			JOptionPane.showMessageDialog(this,
+					"Die Quellen konnten nicht aktualisiert werden:\n" + error.getMessage(),
+					action, JOptionPane.ERROR_MESSAGE);
+		} finally {
+			updateHistoryButtons();
+		}
+	}
+
 	/** Saves the bibliography and reports failures without closing the window. */
 	private boolean saveBibliography() {
-		if (!detailsPanel.confirmCloseIfEditing()) {
-			return false;
-		}
 		try {
 			manager.save();
 			return true;
@@ -185,24 +233,23 @@ public class GUI_Literaturverwaltung extends JFrame {
 		}
 	}
 
-	/** Offers to save, discard, or cancel before leaving the bibliography. */
+	/**
+	 * Resolves the active edit and asks about saving only when the working copy differs.
+	 *
+	 * @param returnToStart whether to open the start window after closing
+	 */
 	private void requestClose(boolean returnToStart) {
-		Object[] options = { "Speichern", "Nicht speichern", "Abbrechen" };
-		int choice = JOptionPane.showOptionDialog(this,
-				"Möchten Sie Ihre Änderungen vor dem Schließen speichern?",
-				"Änderungen speichern", JOptionPane.YES_NO_CANCEL_OPTION,
-				JOptionPane.QUESTION_MESSAGE, null, options, options[2]);
-		if (choice != 0 && choice != 1) {
-			return;
-		}
-		if (choice == 0 && !saveBibliography()) {
+		if (!detailsPanel.confirmCloseIfEditing()) {
 			return;
 		}
 		try {
+			if (manager.hasUnsavedChanges() && !confirmCloseWithUnsavedChanges()) {
+				return;
+			}
 			manager.deleteWorkingFile();
-		} catch (Exception error) {
+		} catch (IOException | JacksonException error) {
 			JOptionPane.showMessageDialog(this,
-					"Die Arbeitsdatei konnte nicht gelöscht werden:\n" + error.getMessage(),
+					"Das Literaturverzeichnis konnte nicht geschlossen werden:\n" + error.getMessage(),
 					"Fehler beim Schließen", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
@@ -211,6 +258,20 @@ public class GUI_Literaturverwaltung extends JFrame {
 			new GUI_Startfenster();
 		}
 		dispose();
+	}
+
+	/**
+	 * Lets the user save, discard, or continue working on unsaved changes.
+	 *
+	 * @return whether closing can proceed
+	 */
+	private boolean confirmCloseWithUnsavedChanges() {
+		Object[] options = { "Speichern", "Nicht speichern", "Abbrechen" };
+		int choice = JOptionPane.showOptionDialog(this,
+				"Möchten Sie Ihre Änderungen vor dem Schließen speichern?",
+				"Änderungen speichern", JOptionPane.YES_NO_CANCEL_OPTION,
+				JOptionPane.QUESTION_MESSAGE, null, options, options[2]);
+		return choice == 1 || (choice == 0 && saveBibliography());
 	}
 
     private void copyLiteraturverzeichnis(Function<Literatur, String> belegtyp) {
@@ -309,6 +370,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 				return false;
 			}
 			updateTableRow(row, replacement);
+			updateHistoryButtons();
 			return true;
 		} catch (Exception error) {
 			JOptionPane.showMessageDialog(this,
@@ -346,6 +408,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 			updateSourceTypes();
 			refreshTable();
 			detailsPanel.showSource(null);
+			updateHistoryButtons();
 		} catch (Exception e) {
 			JOptionPane.showMessageDialog(this, "Die Quelle konnte nicht gelöscht werden:\n" + e.getMessage(),
 					"Fehler beim Löschen", JOptionPane.ERROR_MESSAGE);
@@ -444,6 +507,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 					sourceTypeComboBox.setEnabled(!editing);
 					sourceTable.setEnabled(!editing);
 					sourceTable.getTableHeader().setEnabled(!editing);
+					updateHistoryButtons();
 				},
 				this::deleteSelectedSource);
 		return detailsPanel;
@@ -472,6 +536,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 		// save the new Literatur
 		try {
 			manager.add_data(source);
+			updateHistoryButtons();
 		} catch (Exception e) {
 			new JOptionPane("" + e);
 		}
@@ -744,17 +809,32 @@ public class GUI_Literaturverwaltung extends JFrame {
 	}
 
 	/**
-	 * Applies the selected theme to the existing interface.
+	 * Stores and applies a newly selected theme.
 	 *
 	 * @param theme selected theme ("Hell" or "Dunkel")
 	 */
 	private void changeTheme(String theme) {
-		currentTheme = theme;
+		if (Objects.equals(currentTheme, theme)) {
+			return;
+		}
 		try {
-		manager.updateTheme(theme);
-	} catch (IOException e) {
-		JOptionPane.showMessageDialog(this,"Das Theme konnte nicht gespeichert werden:\n" + e.getMessage(),"Fehler", JOptionPane.ERROR_MESSAGE);
+			manager.updateTheme(theme);
+		} catch (IOException | JacksonException error) {
+			JOptionPane.showMessageDialog(this,
+					"Das Theme konnte nicht gespeichert werden:\n" + error.getMessage(),
+					"Fehler", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		applyTheme(theme);
 	}
+
+	/**
+	 * Applies a theme to the interface without writing to the working copy.
+	 *
+	 * @param theme theme to display ("Hell" or "Dunkel")
+	 */
+	private void applyTheme(String theme) {
+		currentTheme = theme;
 		boolean dark = "Dunkel".equals(theme);
 		Color background = dark ? new Color(0x2B2B2B) : Color.WHITE;
 		Color foreground = dark ? new Color(0xF0F0F0) : Color.BLACK;

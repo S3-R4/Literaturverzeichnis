@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -193,14 +194,42 @@ final class BibliographyFiles {
 	 */
 	ObjectNode read() throws IOException {
 		ensureWorkingCopy();
-		if (Files.size(workingCopy) == 0) {
+		return readRoot(workingCopy);
+	}
+
+	/**
+	 * Compares the working copy with the saved bibliography by JSON content.
+	 *
+	 * @return whether the working copy contains unsaved changes
+	 * @throws IOException if a file cannot be read or its root is not a JSON object
+	 * @throws tools.jackson.core.JacksonException if a file's contents cannot be parsed as JSON
+	 */
+	boolean hasUnsavedChanges() throws IOException {
+		ObjectNode current = read();
+		try {
+			return !current.equals(readRoot(original));
+		} catch (NoSuchFileException e) {
+			return !current.isEmpty();
+		}
+	}
+
+	/**
+	 * Reads a bibliography root, treating an empty file as an empty object.
+	 *
+	 * @param path path to the bibliography file
+	 * @return the JSON root object
+	 * @throws IOException if the file cannot be read or its root is not a JSON object
+	 * @throws tools.jackson.core.JacksonException if the contents cannot be parsed as JSON
+	 */
+	private ObjectNode readRoot(Path path) throws IOException {
+		if (Files.size(path) == 0) {
 			return mapper.createObjectNode();
 		}
-		JsonNode data = mapper.readTree(workingCopy.toFile());
+		JsonNode data = mapper.readTree(path.toFile());
 		if (data instanceof ObjectNode root) {
 			return root;
 		}
-		throw new IOException("the JSON file has to contain a root object" + workingCopy);
+		throw new IOException("the JSON file has to contain a root object" + path);
 	}
 
 	/**

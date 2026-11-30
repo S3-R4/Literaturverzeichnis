@@ -1,0 +1,47 @@
+{
+  "theme" : "Hell",
+  "Youtube" : [ {
+    "abrufdatum" : "2026-12-03",
+    "abruffDatum" : "2026-12-03",
+    "anzahlAusgefuellterAttribute" : 7,
+    "anzahlRelevanterAttribute" : 7,
+    "autor" : [ "Rafa" ],
+    "beitragsArt" : "Video",
+    "erfassungsstand" : "7/7 Attribute eingetragen",
+    "medium" : "Youtube",
+    "titel" : "Is BARBOD really a CUTIE PATOOTIE? !",
+    "url" : "https://www.youtube.com",
+    "veroeffentlichungsdatum" : "2026-12-02",
+    "id" : "b85e608d-7036-4a10-b133-bd633e0e317e"
+  } ],
+  "KI_Tool" : [ {
+    "abrufdatum" : null,
+    "anzahlAusgefuellterAttribute" : 5,
+    "anzahlRelevanterAttribute" : 7,
+    "autor" : [ "Rafael" ],
+    "erfassungsstand" : "5/7 Attribute eingetragen",
+    "modellName" : "Chat gpt",
+    "modellversion" : "Astra 6.2",
+    "titel" : null,
+    "toolArt" : "KI",
+    "url" : "www.chatgpt.com",
+    "veroeffentlichungsDatum" : "o. J.",
+    "veroeffentlichungsdatum" : null,
+    "id" : "f225d71f-504b-443d-8434-47fda8907bdb"
+  } ],
+  "Website" : [ {
+    "abrufDatum" : "",
+    "abrufdatum" : null,
+    "anzahlAusgefuellterAttribute" : 4,
+    "anzahlRelevanterAttribute" : 6,
+    "autor" : [ "dawn" ],
+    "erfassungsstand" : "4/6 Attribute eingetragen",
+    "textart" : "",
+    "titel" : "daws",
+    "url" : "www.amogos.com",
+    "veroeffentlichungsDatum" : "",
+    "veroeffentlichungsdatum" : null,
+    "websitename" : "amogos",
+    "id" : "4b9d9c6d-84ab-42d3-93d0-264690719bcc"
+  } ]
+}

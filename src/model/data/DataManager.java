@@ -299,6 +299,7 @@ public class DataManager {
 		files.open(path);
 		idsBySource.clear();
 	}
+
 	/**
 	 * Reads the theme saved in the imported bibliography JSON file.
 	 *
@@ -306,15 +307,15 @@ public class DataManager {
 	 * @throws IOException if the JSON file cannot be read
 	 */
 	public String readTheme() throws IOException {
-	JsonNode theme = files.read().get("theme");
-	if (theme == null || theme.isNull()) {
-	return "Hell";
-	}
-	String savedTheme = theme.asText();
-	if ("Dunkel".equals(savedTheme)) {
-	return "Dunkel";
-	}
-	return "Hell";
+		JsonNode theme = files.read().get("theme");
+		if (theme == null || theme.isNull()) {
+			return "Hell";
+		}
+		String savedTheme = theme.asText();
+		if ("Dunkel".equals(savedTheme)) {
+			return "Dunkel";
+		}
+		return "Hell";
 	}
 
 	/**
@@ -328,7 +329,7 @@ public class DataManager {
 		root.put("theme", theme);
 		files.write(root);
 	}
-	
+
 	/**
 	 * Opens a bibliography using its existing working copy.
 	 *
@@ -378,7 +379,7 @@ public class DataManager {
 	public void exportJson(Path path, String savedTheme) throws IOException {
 		Path parent = path.getParent();
 		if (parent != null) {
-   		Files.createDirectories(parent);
+			Files.createDirectories(parent);
 		}
 		ObjectNode root = files.read();
 		root.put("theme", savedTheme);
@@ -403,5 +404,28 @@ public class DataManager {
 	public void deleteWorkingFile() throws IOException {
 		files.deleteWorkingCopy();
 		idsBySource.clear();
+	}
+
+	public boolean undo() {
+		ObjectNode previous = history.peekUndo();
+		if (previous == null)
+			return false;
+		try {
+			ObjectNode current = files.read();
+			ObjectNode restored = previous.deepCopy();
+
+			JsonNode currentTheme = current.get("theme");
+			if (currentTheme == null) {
+				restored.remove("theme");
+			} else {
+				restored.set("theme", currentTheme);
+			}
+			files.write(restored);
+			history.completeUndo(current);
+			idsBySource.clear();
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 }

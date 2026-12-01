@@ -19,8 +19,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.util.function.*;
 
-import controller.LiteraturRichtlinien;
-
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import model.FuzzySearch;
@@ -175,8 +173,10 @@ public class GUI_Literaturverwaltung extends JFrame {
 
 		undoButton.setToolTipText("Undo");
 		undoButton.addActionListener(e -> applyHistoryChange(true));
+		undoButton.setIcon(new ImageIcon("src/view/assets/undo.png"));
 		redoButton.setToolTipText("Redo");
 		redoButton.addActionListener(e -> applyHistoryChange(false));
+		redoButton.setIcon(new ImageIcon("src/view/assets/redo.png"));
 		menuBar.add(Box.createHorizontalGlue());
 		menuBar.add(undoButton);
 		menuBar.add(Box.createHorizontalStrut(4));

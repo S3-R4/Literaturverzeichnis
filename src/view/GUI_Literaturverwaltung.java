@@ -172,6 +172,16 @@ public class GUI_Literaturverwaltung extends JFrame {
 		});
 		helMenue.add(help);
 		menuBar.add(helMenue);
+		
+		// create credits menu with menu item and action
+		JMenu creditMenue = new JMenu("Credits");
+		JMenuItem credit = new JMenuItem("Credits");
+		credit.addActionListener(e -> {
+			Credits credits = new Credits(this);
+			credits.setVisible(true);
+		});
+		creditMenue.add(credit);
+		menuBar.add(creditMenue);
 
 		undoButton.setToolTipText("Undo");
 		undoButton.addActionListener(e -> applyHistoryChange(true));

@@ -42,6 +42,17 @@
     <build>
         <sourceDirectory>src</sourceDirectory>
         <testSourceDirectory>src</testSourceDirectory>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>src</directory>
+                <includes>
+                    <include>view/assets/konami.png</include>
+                </includes>
+            </resource>
+        </resources>
 
         <plugins>
 

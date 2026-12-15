@@ -43,6 +43,7 @@ final class DetailsPanel extends JPanel {
 	private final JLabel inputError = new JLabel();
 	private final JButton deleteButton = new JButton("Löschen");
 	private final JButton editButton = new JButton("Bearbeiten");
+	private final JButton acceptButton = new JButton("Übernehmen");
 	private final LinkedHashMap<String, JTextField> editFields = new LinkedHashMap<>();
 	private Map<String, String> shownAttributes = Map.of();
 	private Literatur currentSource;
@@ -124,6 +125,7 @@ final class DetailsPanel extends JPanel {
 		deleteButton.addActionListener(event -> deleteSource.accept(currentSource));
 		editButton.setEnabled(false);
 		editButton.addActionListener(event -> beginEditing());
+		acceptButton.addActionListener(event -> acceptEditing());
 		JPanel controls = new JPanel(new BorderLayout(0, 5));
 		controls.setOpaque(false);
 		controls.add(actionPanel, BorderLayout.NORTH);
@@ -638,16 +640,15 @@ final class DetailsPanel extends JPanel {
 		if (editing) {
 			JButton cancel = new JButton("Abbrechen");
 			cancel.addActionListener(event -> discardEditing());
-			JButton accept = new JButton("Übernehmen");
-			accept.addActionListener(event -> acceptEditing());
-			accept.setEnabled(!creating || (creationTypeComboBox.getSelectedIndex() > 0
+			acceptButton.setEnabled(!creating || (creationTypeComboBox.getSelectedIndex() > 0
 					&& !"Sammelbandbeleg".equals(creationTypeComboBox.getSelectedItem())));
 			actionPanel.add(cancel);
-			actionPanel.add(accept);
+			actionPanel.add(acceptButton);
 		} else {
 			actionPanel.add(deleteButton);
 			actionPanel.add(editButton);
 		}
+		KeyboardShortcuts.setConfirmOnEnter(this, acceptButton, editing);
 		actionPanel.revalidate();
 		actionPanel.repaint();
 	}

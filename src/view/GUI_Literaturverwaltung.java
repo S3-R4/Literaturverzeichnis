@@ -101,6 +101,7 @@ public class GUI_Literaturverwaltung extends JFrame {
 		});
 		updateHistoryButtons();
 		applyTheme(savedTheme);
+		new KonamiEasterEgg(this);
 		setVisible(true);
 		SwingUtilities.invokeLater(() -> contentSplitPane.setDividerLocation(0.65));
 	}
